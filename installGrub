@@ -1,0 +1,28 @@
+# 1. Automatically detect root partition (Linux filesystem)
+ROOT_PART=$(sudo blkid -t TYPE=ext4 -o device | head -n1)
+
+# 2. Detect EFI partition (FAT32, bootable)
+EFI_PART=$(sudo blkid -t TYPE=vfat -o device | head -n1)
+
+# 3. Mount partitions
+sudo mount $ROOT_PART /mnt
+sudo mount $EFI_PART /mnt/boot/efi
+
+# 4. Bind system directories
+sudo mount --bind /dev /mnt/dev
+sudo mount --bind /dev/pts /mnt/dev/pts
+sudo mount --bind /proc /mnt/proc
+sudo mount --bind /sys /mnt/sys
+
+# 5. Chroot
+sudo chroot /mnt /bin/bash <<'EOF'
+mount -o remount,rw /boot/efi
+grub-install
+update-grub
+EOF
+
+# 6. Unmount everything
+sudo umount /mnt/dev/pts /mnt/dev /mnt/proc /mnt/sys /mnt/boot/efi /mnt
+
+# 7. Reboot
+sudo reboot
